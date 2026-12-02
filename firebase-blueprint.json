@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile for an authenticated user, isolated to the owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "name": { "type": "string", "description": "Display name (1-60 chars)." },
+        "email": { "type": "string", "description": "Private email address (0-120 chars)." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL (0-500 chars)." },
+        "bio": { "type": "string", "description": "Optional short bio (0-160 chars)." },
+        "activeRoomId": { "type": "string", "description": "Currently joined private room ID or empty string." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "email", "activeRoomId", "createdAt", "updatedAt"]
+    },
+    "InviteCode": {
+      "title": "InviteCode",
+      "description": "Unlistable 8-character secret invitation code mapping to a private two-user room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "description": "Target room document ID." },
+        "createdBy": { "type": "string", "description": "UID of the room creator." },
+        "active": { "type": "boolean", "description": "Whether the invite code can still be redeemed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["roomId", "createdBy", "active", "createdAt"]
+    },
+    "PrivateRoom": {
+      "title": "PrivateRoom",
+      "description": "A private room strictly capped at two consenting members.",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string", "description": "UID of the creator." },
+        "inviteCode": { "type": "string", "description": "Random 8-character uppercase alphanumeric invite code." },
+        "joinCodeProof": { "type": "string", "description": "Invite code proof submitted by the second member when joining." },
+        "memberUids": { "type": "array", "description": "Bounded array of 0 to 2 member UIDs." },
+        "memberNames": { "type": "object", "description": "Map of member UID to display name." },
+        "typingMap": { "type": "object", "description": "Map of member UID to live typing boolean." },
+        "onlineMap": { "type": "object", "description": "Map of member UID to live online boolean." },
+        "status": { "type": "string", "enum": ["waiting", "paired", "closed"], "description": "Room pairing lifecycle state." },
+        "countdownTitle": { "type": "string", "description": "Optional featured countdown title." },
+        "countdownTargetMs": { "type": "integer", "description": "Optional featured countdown target epoch millis." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["createdBy", "inviteCode", "memberUids", "memberNames", "typingMap", "onlineMap", "status", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A real-time private chat message inside a paired room.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "UID of the message sender." },
+        "senderName": { "type": "string", "description": "Display name of sender." },
+        "text": { "type": "string", "description": "Message body (1-2000 chars)." },
+        "type": { "type": "string", "enum": ["text", "emoji"], "description": "Message content type." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs (max 2)." },
+        "readBy": { "type": "array", "description": "UIDs of members who have read the message (max 2)." },
+        "replyToId": { "type": "string", "description": "Optional replied message document ID." },
+        "replyToText": { "type": "string", "description": "Optional replied message snippet." },
+        "replyToSender": { "type": "string", "description": "Optional replied message sender name." },
+        "savedToMemories": { "type": "boolean", "description": "Whether bookmarked into Memories." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["senderId", "senderName", "text", "type", "memberUids", "readBy", "savedToMemories", "createdAt"]
+    },
+    "MemoryCard": {
+      "title": "MemoryCard",
+      "description": "A saved memorable moment, note, or bookmarked chat quote.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Memory title (1-120 chars)." },
+        "description": { "type": "string", "description": "Personal reflection or note (0-1500 chars)." },
+        "memoryDate": { "type": "string", "description": "Date string YYYY-MM-DD." },
+        "sourceMessageText": { "type": "string", "description": "Optional quoted chat message." },
+        "createdBy": { "type": "string", "description": "Creator UID." },
+        "createdByName": { "type": "string", "description": "Creator display name." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs (max 2)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["title", "description", "memoryDate", "createdBy", "createdByName", "memberUids", "createdAt"]
+    },
+    "PersonalLetter": {
+      "title": "PersonalLetter",
+      "description": "A heartfelt letter saved as a private draft or delivered to the paired partner.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "Author UID." },
+        "senderName": { "type": "string", "description": "Author display name." },
+        "receiverId": { "type": "string", "description": "Partner UID (or empty for draft/unpaired)." },
+        "title": { "type": "string", "description": "Letter subject (1-120 chars)." },
+        "content": { "type": "string", "description": "Letter body (1-5000 chars)." },
+        "status": { "type": "string", "enum": ["draft", "sent"], "description": "Draft or delivered state." },
+        "opened": { "type": "boolean", "description": "Whether the recipient has opened the letter." },
+        "memberUids": { "type": "array", "description": "Author UID only for drafts; both member UIDs once sent." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["senderId", "senderName", "receiverId", "title", "content", "status", "opened", "memberUids", "createdAt", "updatedAt"]
+    },
+    "DailyQuestionEntry": {
+      "title": "DailyQuestionEntry",
+      "description": "Daily couple prompt keyed by date YYYY-MM-DD with answers revealed after submission.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "description": "ISO date key YYYY-MM-DD." },
+        "question": { "type": "string", "description": "Daily question prompt." },
+        "answers": { "type": "object", "description": "Map of UID to submitted answer string." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs (max 2)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["dateKey", "question", "answers", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SharedSpaceItem": {
+      "title": "SharedSpaceItem",
+      "description": "Shared note, to-do item, or important date in the couple's shared space.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["note", "todo", "date"], "description": "Category of shared space item." },
+        "title": { "type": "string", "description": "Title (1-120 chars)." },
+        "content": { "type": "string", "description": "Note details or description (0-3000 chars)." },
+        "completed": { "type": "boolean", "description": "Completion toggle for todo items." },
+        "eventDateMs": { "type": "integer", "description": "Epoch milliseconds for important dates." },
+        "updatedBy": { "type": "string", "description": "UID of last editor." },
+        "updatedByName": { "type": "string", "description": "Display name of last editor." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs (max 2)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["kind", "title", "content", "completed", "eventDateMs", "updatedBy", "updatedByName", "memberUids", "createdAt", "updatedAt"]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Interactive game round synced between both partners.",
+      "type": "object",
+      "properties": {
+        "gameType": { "type": "string", "enum": ["truth_or_dare", "would_you_rather", "quick_quiz", "daily_challenge"], "description": "Type of game." },
+        "prompt": { "type": "string", "description": "Game prompt text." },
+        "optionA": { "type": "string", "description": "Optional choice A." },
+        "optionB": { "type": "string", "description": "Optional choice B." },
+        "responses": { "type": "object", "description": "Map of UID to player's response." },
+        "createdBy": { "type": "string", "description": "UID of player who started the round." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs (max 2)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["gameType", "prompt", "responses", "createdBy", "memberUids", "createdAt", "updatedAt"]
+    },
+    "CallSignal": {
+      "title": "CallSignal",
+      "description": "Optional WebRTC audio/video call signaling document.",
+      "type": "object",
+      "properties": {
+        "callerId": { "type": "string", "description": "UID of caller." },
+        "callerName": { "type": "string", "description": "Display name of caller." },
+        "callType": { "type": "string", "enum": ["audio", "video"], "description": "Audio or video call." },
+        "status": { "type": "string", "enum": ["ringing", "accepted", "rejected", "ended"], "description": "Signaling status." },
+        "sdpOffer": { "type": "string", "description": "Optional SDP offer string." },
+        "sdpAnswer": { "type": "string", "description": "Optional SDP answer string." },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs (max 2)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["callerId", "callerName", "callType", "status", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile documents."
+    },
+    "/inviteCodes/{code}": {
+      "schema": { "$ref": "#/entities/InviteCode" },
+      "description": "Direct-get secret invite code to roomId lookup table."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/PrivateRoom" },
+      "description": "Private two-person room documents."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time chat messages within a private room."
+    },
+    "/rooms/{roomId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryCard" },
+      "description": "Saved memory cards and bookmarked chat messages."
+    },
+    "/rooms/{roomId}/letters/{letterId}": {
+      "schema": { "$ref": "#/entities/PersonalLetter" },
+      "description": "Personal letters and private drafts."
+    },
+    "/rooms/{roomId}/dailyQuestions/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyQuestionEntry" },
+      "description": "Daily questions and answers keyed by date."
+    },
+    "/rooms/{roomId}/sharedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SharedSpaceItem" },
+      "description": "Shared notes, to-do list items, and important dates."
+    },
+    "/rooms/{roomId}/gameSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/GameSession" },
+      "description": "Interactive game rounds shared between both partners."
+    },
+    "/rooms/{roomId}/callSignals/{callId}": {
+      "schema": { "$ref": "#/entities/CallSignal" },
+      "description": "WebRTC call signaling records."
+    }
+  }
+}

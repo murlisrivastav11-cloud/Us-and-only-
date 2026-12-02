@@ -1,0 +1,6 @@
+{
+  "name": "Us & Only",
+  "description": "A private real-time two-person messaging and shared space Android app powered by Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
